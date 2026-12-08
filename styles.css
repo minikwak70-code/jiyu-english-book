@@ -171,3 +171,5 @@ h1, h2, h3, .jua { font-family: "Jua", "Gowun Dodum", sans-serif; font-weight: 4
   background: var(--ink); color: #fff; padding: 14px 22px; border-radius: 999px; font-size: 16px;
   box-shadow: var(--shadow); max-width: calc(100vw - 32px); text-align: center; animation: popIn .2s ease-out;
 }
+.sheet-auto { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--ink-soft); font-size: 14px; flex-wrap: wrap; }
+.sheet-auto .pill { margin-left: auto; min-height: 40px; font-size: 15px; box-shadow: none; background: var(--mint-soft); }

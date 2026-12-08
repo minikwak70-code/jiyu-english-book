@@ -167,7 +167,6 @@ async function viewBook(id, chNum) {
       return `<span class="w${seen}">${esc(t.text)}</span>`;
     }).join('')}</span>`).join(' ')}</p>`).join('');
 
-  const hasKo = ch.paragraphs.some((para) => para.some((x) => x[1]));
   const isDone = p.done.includes(ci);
   const hasPrev = ci > 0, hasNext = ci < book.chapters.length - 1;
   app.innerHTML = `
@@ -178,7 +177,7 @@ async function viewBook(id, chNum) {
       <button class="icon-btn jua" data-act="bigger" aria-label="글자 크게" style="font-size:26px">가</button>
       <a class="icon-btn" href="#/words" aria-label="내 단어장">⭐</a>
     </div>
-    ${state.tipSeen ? '' : `<div class="tip"><span>💡</span><span><b>단어</b>를 콕 누르면 뜻이 나와요.<br>${hasKo ? '<b>문장</b>을 길게 누르거나 쓱 드래그하면 해석이 나와요.' : '<b>문장</b>을 길게 눌러 고른 다음 <b>번역</b>을 누르면 해석이 나와요.'}</span><button class="pill" data-act="tip-ok">알겠어!</button></div>`}
+    ${state.tipSeen ? '' : `<div class="tip"><span>💡</span><span><b>단어</b>를 콕 누르면 뜻이 나와요.<br><b>문장</b>을 길게 누르거나 쓱 드래그하면 해석이 나와요.</span><button class="pill" data-act="tip-ok">알겠어!</button></div>`}
     <article class="pageCard">
       <h2>${esc(ch.title)}</h2>
       <div class="chko">${esc(ch.titleKo || '')}</div>
@@ -271,7 +270,7 @@ function openPop(wEl) {
       <div class="ko">${esc(entry.ko)}</div>
       <div class="row">
         ${basic ? '' : `<button class="pill star ${star ? 'on' : ''}" data-act="p-star" data-k="${esc(entry.lemma)}">${star ? '⭐ 어려운 단어' : '☆ 별표'}</button>`}
-        ${sen.ko ? '<button class="pill" data-act="p-sentence">💬 문장 해석</button>' : ''}
+        <button class="pill" data-act="p-sentence">💬 문장 해석</button>
       </div>`;
   } else {
     pop.innerHTML = `
@@ -279,7 +278,7 @@ function openPop(wEl) {
         <button class="icon-btn" data-act="p-speak" aria-label="발음 듣기">🔊</button>
         <button class="icon-btn" data-act="p-close" aria-label="닫기">✕</button></div>
       <div class="ko">뜻을 아직 준비하지 못했어요</div>
-      ${sen.ko ? '<div class="row"><button class="pill" data-act="p-sentence">💬 문장 해석</button></div>' : ''}`;
+      <div class="row"><button class="pill" data-act="p-sentence">💬 문장 해석</button></div>`;
   }
   pop.dataset.word = text;
   pop.hidden = false;
@@ -296,6 +295,28 @@ function openPop(wEl) {
 }
 
 /* ---------- 문장 해석 ---------- */
+/* 고른 문장만 무료 번역 서비스(MyMemory)로 번역하고, 한 번 본 해석은 이 기기에 저장합니다. */
+const TR_KEY = 'jiyu-translations-v1';
+let trCache = {};
+try { trCache = JSON.parse(localStorage.getItem(TR_KEY) || '{}'); } catch { /* 처음부터 다시 */ }
+let sheetSeq = 0;
+function trKey(text) {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36) + '.' + text.length;
+}
+async function translate(en) {
+  const k = trKey(en);
+  if (trCache[k]) return trCache[k];
+  const res = await fetch('https://api.mymemory.translated.net/get?langpair=en|ko&q=' + encodeURIComponent(en.slice(0, 480)));
+  const j = await res.json();
+  const t = j && j.responseData && j.responseData.translatedText;
+  if (String(j.responseStatus) !== '200' || !t || /MYMEMORY WARNING/i.test(t)) throw new Error('번역 실패');
+  trCache[k] = t;
+  try { localStorage.setItem(TR_KEY, JSON.stringify(trCache)); } catch { /* 저장 공간 부족은 무시 */ }
+  return t;
+}
+
 function closeSheet() {
   sheet.hidden = true;
   document.querySelectorAll('.s.hl').forEach((e) => e.classList.remove('hl'));
@@ -307,7 +328,21 @@ function openSheet(sentences) {
   sentences.forEach((s) => s.el.classList.add('hl'));
   sheetText = sentences.map((s) => s.en).join(' ');
   document.getElementById('sheet-en').textContent = sheetText;
-  document.getElementById('sheet-ko').textContent = sentences.map((s) => s.ko).join(' ');
+  const koEl = document.getElementById('sheet-ko');
+  const auto = document.getElementById('sheet-auto');
+  const seq = ++sheetSeq;
+  const needsAuto = sentences.some((s) => !s.ko);
+  auto.hidden = !needsAuto;
+  document.getElementById('sheet-papago').href = 'https://papago.naver.com/?sl=en&tl=ko&st=' + encodeURIComponent(sheetText);
+  if (!needsAuto) {
+    koEl.textContent = sentences.map((s) => s.ko).join(' ');
+  } else {
+    // 책 파일에 해석이 없으면, 고른 문장만 그때그때 자동 번역으로 가져옵니다.
+    koEl.textContent = '해석을 가져오는 중이에요…';
+    Promise.all(sentences.map((s) => s.ko || translate(s.en)))
+      .then((list) => { if (seq === sheetSeq) koEl.textContent = list.join(' '); })
+      .catch(() => { if (seq === sheetSeq) koEl.textContent = '지금은 해석을 가져오지 못했어요. 아래 버튼을 눌러 보세요.'; });
+  }
   sheet.hidden = false;
   sheet.scrollTop = 0;
   // 해석 창이 읽던 문장을 가리면 살짝 올려 줍니다.
@@ -334,8 +369,7 @@ document.addEventListener('selectionchange', () => {
       if (range.compareBoundaryPoints(Range.END_TO_END, r) < 0) r.setEnd(range.endContainer, range.endOffset);
       return r.toString().trim().length > 0;
     }).slice(0, 6);
-    // 해석이 들어 있는 책만 앱이 해석을 보여 줍니다. 없으면 태블릿의 번역 메뉴를 그대로 씁니다.
-    openSheet(hit.map((el) => sentenceOf(el)).filter((x) => x && x.ko));
+    openSheet(hit.slice(0, 3).map((el) => sentenceOf(el)).filter(Boolean));
   }, 350);
 });
 
