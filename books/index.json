@@ -1,0 +1,11 @@
+[
+  {
+    "id": "moon-cat",
+    "title": "Mina and the Moon Cat",
+    "titleKo": "미나와 달 고양이",
+    "author": "샘플 이야기",
+    "emoji": "🌙",
+    "colors": ["#C9B8FF", "#FFB8D9"],
+    "chapters": 2
+  }
+]
