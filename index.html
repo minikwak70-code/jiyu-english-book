@@ -9,32 +9,21 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main id="app" aria-live="polite"></main>
-
-  <div id="pop" class="pop" hidden role="dialog" aria-label="단어 뜻"></div>
-
-  <section id="sheet" class="sheet" hidden role="dialog" aria-label="문장 해석">
-    <div class="sheet-head">
-      <span class="sheet-tag">💬 이런 뜻이에요</span>
-      <button class="icon-btn" id="sheet-speak" aria-label="문장 듣기">🔊</button>
-      <button class="icon-btn" id="sheet-close" aria-label="닫기">✕</button>
-    </div>
-    <p class="sheet-en" id="sheet-en"></p>
-    <p class="sheet-ko" id="sheet-ko"></p>
-    <div class="sheet-auto" id="sheet-auto" hidden>
-      <span>자동 번역이라 조금 어색할 수 있어요.</span>
-      <a class="pill" id="sheet-papago" target="_blank" rel="noopener">파파고로 보기 ↗</a>
-    </div>
-  </section>
-
-  <div id="party" class="party" hidden></div>
-
+  <main>
+    <img src="assets/icon.svg" alt="" width="80" height="80">
+    <h1>지유의 영어 책방이 이사했어요</h1>
+    <p>새 가족 책방에서 아이디와 비밀번호로 로그인해 책을 읽어 보세요.</p>
+    <a class="button primary" href="https://jiyu-family-books.kwaksm.chatgpt.site/" rel="noreferrer">새 가족 책방 열기</a>
+    <section aria-labelledby="backup-title">
+      <h2 id="backup-title">이 기기의 독서 기록 옮기기</h2>
+      <p>진도·단어장·스티커를 이어가려면 먼저 기록을 파일로 저장하세요. 새 책방에 로그인하고 이 파일을 고르면 돼요.</p>
+      <button class="button" id="export-records" type="button">독서 기록 내보내기</button>
+      <p id="status" role="status"></p>
+    </section>
+  </main>
   <script type="module" src="app.js"></script>
 </body>
 </html>
